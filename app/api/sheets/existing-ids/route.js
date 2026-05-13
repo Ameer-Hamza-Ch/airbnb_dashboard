@@ -1,6 +1,6 @@
 import { google } from "googleapis";
 
-const SPREADSHEET_ID = "1R2c8STbQ8Q2q9aqgB3DHI4_xcBwMd-gqOlDaGIHTkxY";
+const SPREADSHEET_ID = "1UxRkytdNZ4JG3wwVY8DOjcBH8GYO1r_X7MbgevbGZ8w";
 
 function getAuth() {
   const raw = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
