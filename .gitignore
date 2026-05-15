@@ -32,7 +32,14 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
-
+# Security & Credentials
+*.json
+service-account.json
+credentials.json
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 # vercel
 .vercel
 

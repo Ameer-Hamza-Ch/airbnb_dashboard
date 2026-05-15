@@ -24,7 +24,7 @@ export async function GET(request) {
 
     const res = await sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
-      range: `'${email}'!I2:I`,
+      range: `'${email}'!J2:J`,
     });
 
     const ids = (res.data.values || [])

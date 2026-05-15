@@ -413,15 +413,32 @@ function CalendarView() {
 
                     if (visFrom > winEnd || visTo < windowStart) return null;
 
+                    const isClippedStart = bookFrom < windowStart;
+                    const isClippedEnd = bookTo > winEnd;
+
                     const startCol = Math.round(
                       (visFrom.getTime() - windowStart.getTime()) / 86400000
                     );
-                    const spanDays =
-                      Math.round(
-                        (visTo.getTime() - visFrom.getTime()) / 86400000
-                      ) + 1;
-                    const left = startCol * COL_W;
-                    const width = spanDays * COL_W - 4;
+                    const nights = Math.round(
+                      (visTo.getTime() - visFrom.getTime()) / 86400000
+                    );
+
+                    const leftOffset = isClippedStart ? 0 : (COL_W * 0.5) + 3;
+                    let barWidth = nights * COL_W;
+                    
+                    if (isClippedStart) {
+                      barWidth += (COL_W * 0.5); 
+                    } else {
+                      barWidth -= 3;
+                    }
+
+                    if (!isClippedEnd) {
+                      barWidth -= 3;
+                    } else {
+                      barWidth += (COL_W * 0.5);
+                    }
+
+                    const left = startCol * COL_W + leftOffset;
 
                     return (
                       <div
@@ -430,8 +447,8 @@ function CalendarView() {
                           position: "absolute",
                           top: "50%",
                           transform: "translateY(-50%)",
-                          left: left + 2,
-                          width,
+                          left: left,
+                          width: barWidth,
                           height: 28,
                           background: "#2d8f7b",
                           borderRadius: 14,
@@ -1225,10 +1242,20 @@ export default function DemoPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // 1. Trigger background email sync
     fetch("/api/sheets-sync-trigger", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
+    }).catch(() => {});
+
+    // 2. Fetch dashboard summary data
+    fetch("/api/n8n-proxy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        webhookUrl: "https://airciergen8n.app.n8n.cloud/webhook/bd36dfa0-5a8f-4e90-9cf9-511077dcecb3"
+      }),
     })
       .then((r) => r.json())
       .then((json) => {
@@ -1560,7 +1587,25 @@ export default function DemoPage() {
             <button
               key={t}
               style={activeTab === t ? s.tabActive : s.tab}
-              onClick={() => setActiveTab(t)}
+              onClick={() => {
+                setActiveTab(t);
+                if (t === "Today") {
+                  setLoading(true);
+                  fetch("/api/n8n-proxy", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      webhookUrl: "https://airciergen8n.app.n8n.cloud/webhook/bd36dfa0-5a8f-4e90-9cf9-511077dcecb3"
+                    }),
+                  })
+                    .then((r) => r.json())
+                    .then((json) => {
+                      setData(Array.isArray(json) ? json[0] : json);
+                      setLoading(false);
+                    })
+                    .catch(() => setLoading(false));
+                }
+              }}
             >
               {t}
             </button>

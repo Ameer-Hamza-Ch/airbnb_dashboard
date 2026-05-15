@@ -1,5 +1,6 @@
 import Nylas from "nylas";
 import { NextResponse } from "next/server";
+import { ensureSheet } from "../../../lib/sheets";
 
 const nylas = new Nylas({
   apiKey: process.env.NYLAS_API_KEY,
@@ -23,15 +24,25 @@ export async function GET(request) {
       redirectUri: `${baseUrl}/api/nylas/callback`,
     });
 
-    const response = NextResponse.redirect(new URL("/messages", baseUrl));
+    // Ensure the Google Sheet tab exists for this user
+    if (tokenData.email) {
+      await ensureSheet(tokenData.email);
+    }
+
+    // CHANGE: Redirect to the setup-listings page instead of /messages
+    const response = NextResponse.redirect(new URL("/setup-listings", baseUrl));
+
+    // Store the grant ID and email in cookies so the setup page 
+    // can associate the iCal URLs with the correct Nylas account.
     response.cookies.set("nylas_grant_id", tokenData.grantId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24 * 30,
+      maxAge: 60 * 60 * 24 * 30, // 30 days
       path: "/",
     });
+    
     response.cookies.set("nylas_email", tokenData.email || "", {
-      httpOnly: true,
+      httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       maxAge: 60 * 60 * 24 * 30,
       path: "/",

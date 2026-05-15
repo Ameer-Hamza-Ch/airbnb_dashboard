@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "googleapis": "^171.4.0",
+    "lucide-react": "^1.16.0",
     "next": "16.2.4",
     "next-auth": "^4.24.14",
     "nylas": "^8.0.5",

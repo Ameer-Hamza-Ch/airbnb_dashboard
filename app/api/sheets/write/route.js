@@ -101,26 +101,26 @@ export async function POST(request) {
 
     const existing = await sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
-      range: `'${email}'!I2:I`,
+      range: `'${email}'!J2:J`,
     });
 
-    const existingThreadIds = new Set(
+    const existingMessageIds = new Set(
       (existing.data.values || [])
         .flat()
         .filter(Boolean)
         .map((v) => String(v).toLowerCase())
     );
 
-    console.log("🧠 existing threads:", existingThreadIds.size);
+    console.log("🧠 existing messages:", existingMessageIds.size);
 
     // ── FILTER DUPLICATES ────────────────────────────────────
     const newRows = rows.filter((row) => {
-      const tid = row["ThreadID"] || row["threadId"] || row["threadid"] || "";
+      const mid = row["MessageID"] || row["messageId"] || row["messageid"] || "";
 
-      if (!tid) return true;
+      if (!mid) return true;
 
-      const exists = existingThreadIds.has(String(tid).toLowerCase());
-      if (exists) console.log("⏭️ skipping duplicate:", tid);
+      const exists = existingMessageIds.has(String(mid).toLowerCase());
+      if (exists) console.log("⏭️ skipping duplicate message:", mid);
 
       return !exists;
     });
@@ -141,13 +141,20 @@ export async function POST(request) {
     }
 
     // ── MAP VALUES ───────────────────────────────────────────
-    const values = newRows.map((row) =>
-      FIELD_ORDER.map((field) => {
-        const val = row[field];
-        return val != null ? String(val) : "";
-      })
-    );
+    const values = newRows.map((row) => {
+      // Create a lowercase key map for case-insensitive lookup
+      const rowMap = {};
+      Object.keys(row).forEach(k => {
+        rowMap[k.toLowerCase()] = row[k];
+      });
 
+      return FIELD_ORDER.map((field) => {
+        const val = rowMap[field.toLowerCase()] || row[field];
+        return val != null ? String(val) : "";
+      });
+    });
+
+    console.log("✍️ Sample row data (first row):", JSON.stringify(values[0]));
     console.log("✍️ writing to sheet...");
 
     await sheets.spreadsheets.values.append({

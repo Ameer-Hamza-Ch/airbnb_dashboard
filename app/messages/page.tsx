@@ -97,17 +97,27 @@ export default function MessagesPage() {
       // new user — use all 100 emails already fetched
       msgs = (data.messages || []).map(normalise).filter((m: any) => {
         const text = `${m.subject} ${m.from} ${m.body}`.toLowerCase();
-        return text.includes("airbnb") || text.includes("aircierge");
+        return (
+          text.includes("airbnb") ||
+          text.includes("aircierge")
+        );
       });
     } else {
       // existing user — re-fetch only today's emails
       const todayMidnight = new Date();
       todayMidnight.setHours(0, 0, 0, 0);
-      const r2 = await fetch(`/api/nylas/messages?since=${encodeURIComponent(todayMidnight.toISOString())}`);
+      const r2 = await fetch(
+        `/api/nylas/messages?since=${encodeURIComponent(
+          todayMidnight.toISOString()
+        )}`
+      );
       const data2 = await r2.json();
       msgs = (data2.messages || []).map(normalise).filter((m: any) => {
         const text = `${m.subject} ${m.from} ${m.body}`.toLowerCase();
-        return text.includes("airbnb") || text.includes("aircierge");
+        return (
+          text.includes("airbnb") ||
+          text.includes("aircierge")
+        );
       });
     }
 
@@ -175,9 +185,18 @@ export default function MessagesPage() {
         });
         if (!webhookRes.ok) continue;
         const raw = await webhookRes.json().catch(() => null);
-        const arr = Array.isArray(raw) ? raw : raw ? [raw] : [];
-        const batchRows = arr[0]?.data ?? [];
-        if (batchRows.length === 0) continue;
+        
+        // n8n might return [{data: [...]}] or just [...]
+        let batchRows = [];
+        if (Array.isArray(raw)) {
+          batchRows = raw[0]?.data || raw;
+        } else if (raw?.data) {
+          batchRows = raw.data;
+        } else if (raw?.rows) {
+          batchRows = raw.rows;
+        }
+        
+        if (!batchRows || batchRows.length === 0) continue;
 
         allRows.push(...batchRows);
         setParsedRows([...allRows]);
